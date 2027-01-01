@@ -113,6 +113,28 @@
   .mine button{font-size:16px;user-select:none;-webkit-user-select:none}
   .mem button{transition:transform .18s,opacity .3s;user-select:none;-webkit-user-select:none}
   .mem button:active{transform:scale(.93)}
+  .loc-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  .loc-card>p{color:var(--muted);font-size:15px}
+  .loc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .loc-btn{border:none;background:var(--accent);color:#fff;border-radius:999px;
+    padding:10px 22px;cursor:pointer;font-size:16px;transition:transform .1s,opacity .1s}
+  .loc-btn:active{transform:scale(.94)}
+  .loc-btn:disabled{opacity:.45;cursor:default;transform:none}
+  .loc-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .loc-status{color:var(--muted);font-size:14px;margin-top:12px}
+  .loc-result{margin-top:14px;background:var(--chip);border-radius:12px;padding:14px 16px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 18px;font-size:15px}
+  .loc-result[hidden]{display:none}
+  .loc-result span{color:var(--muted);margin-right:8px}
+  .loc-result b{font-variant-numeric:tabular-nums;word-break:break-all}
+  .loc-links{margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:15px}
+  .loc-links[hidden]{display:none}
+  .loc-links a{color:var(--accent);text-decoration:none}
+  .loc-links button{border:1px solid var(--border);background:var(--card);color:var(--text);
+    border-radius:999px;padding:6px 16px;cursor:pointer;font-size:14px}
+  .loc-revoke{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;font-size:14px}
+  .loc-revoke summary{cursor:pointer;color:var(--accent)}
+  .loc-revoke p{color:var(--muted);margin-top:8px}
   @media(max-width:560px){.hero h1{font-size:32px}}
 </style>
 </head>
@@ -229,6 +251,32 @@
       <div class="mem" id="memBoard"></div>
       <p class="game-tip" id="tipMem">翻开两张牌，图案相同就配对成功，步数越少越厉害。</p>
     </div></div>
+  </section>
+
+  <section>
+    <h2>定位测试 📍</h2>
+    <div class="loc-card">
+      <p>点按钮后浏览器才会询问授权，而且<b>只定位一次</b>：不持续跟踪、不上传、不保存，结果只显示在你自己的设备上。浏览器如果记住了之前的允许，点击后可能不再弹窗，想恢复每次询问，看下面怎么撤销。</p>
+      <div class="loc-actions">
+        <button class="loc-btn" id="locBtn" type="button">📍 获取一次位置</button>
+        <button class="loc-btn ghost" id="locClear" type="button" disabled>清除结果</button>
+      </div>
+      <p class="loc-status" id="locStatus">尚未定位。点按钮后浏览器会询问授权。</p>
+      <div class="loc-result" id="locResult" hidden>
+        <div><span>纬度</span><b id="locLat">—</b></div>
+        <div><span>经度</span><b id="locLng">—</b></div>
+        <div><span>误差半径</span><b id="locAcc">—</b></div>
+        <div><span>定位时间</span><b id="locTime">—</b></div>
+      </div>
+      <div class="loc-links" id="locLinks" hidden>
+        <a id="locMap" href="#" target="_blank" rel="noopener">在地图上打开 ↗</a>
+        <button id="locCopy" type="button">复制经纬度</button>
+      </div>
+      <details class="loc-revoke">
+        <summary>如何撤销授权？</summary>
+        <p>网页本身没法替你撤销浏览器的定位授权，需要你在浏览器里操作：点地址栏左侧的图标 → 网站设置 / 权限 → 位置 → 选择「拒绝」或「重置」。撤销后，下次点按钮会重新询问。上面的「清除结果」只是清掉页面上显示的经纬度，不等于撤销授权。</p>
+      </details>
+    </div>
   </section>
 
   <section>
@@ -853,6 +901,100 @@
       reset();
     });
     reset();
+  })();
+
+  // 定位测试：只在点击时请求一次，不持续跟踪、不保存、不上传
+  (function(){
+    var btn = document.getElementById('locBtn');
+    var clearBtn = document.getElementById('locClear');
+    var status = document.getElementById('locStatus');
+    var result = document.getElementById('locResult');
+    var links = document.getElementById('locLinks');
+    var latEl = document.getElementById('locLat');
+    var lngEl = document.getElementById('locLng');
+    var accEl = document.getElementById('locAcc');
+    var timeEl = document.getElementById('locTime');
+    var mapEl = document.getElementById('locMap');
+    var copyBtn = document.getElementById('locCopy');
+    var lastText = '';
+
+    function setStatus(t){ status.textContent = t; }
+
+    // 只查询授权状态用来提示，不会触发弹窗
+    if(navigator.permissions && navigator.permissions.query){
+      navigator.permissions.query({name:'geolocation'}).then(function(p){
+        function show(){
+          if(p.state === 'granted')
+            setStatus('浏览器已记住允许：点按钮会直接定位一次，不再弹窗。想恢复每次询问，按下方说明撤销授权。');
+          else if(p.state === 'denied')
+            setStatus('定位已被拒绝。想再试，先按下方说明在浏览器里重置位置权限。');
+          else
+            setStatus('尚未授权。点按钮后浏览器会询问，只定位这一次。');
+        }
+        show();
+        p.onchange = show;
+      }).catch(function(){});
+    }
+
+    btn.addEventListener('click', function(){
+      if(!('geolocation' in navigator)){
+        setStatus('这个浏览器不支持定位。');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '定位中…';
+      setStatus('正在定位，只取一次，不会持续跟踪…');
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var c = pos.coords;
+        btn.disabled = false;
+        btn.textContent = '📍 再定位一次';
+        latEl.textContent = c.latitude.toFixed(6);
+        lngEl.textContent = c.longitude.toFixed(6);
+        accEl.textContent = '约 ' + Math.round(c.accuracy) + ' 米';
+        timeEl.textContent = new Date(pos.timestamp).toLocaleString('zh-CN', {hour12:false});
+        lastText = c.latitude.toFixed(6) + ', ' + c.longitude.toFixed(6);
+        mapEl.href = 'https://www.openstreetmap.org/?mlat=' + c.latitude +
+          '&mlon=' + c.longitude + '#map=17/' + c.latitude + '/' + c.longitude;
+        result.hidden = false;
+        links.hidden = false;
+        clearBtn.disabled = false;
+        setStatus('定位完成。结果只显示在你这台设备上，没有上传或保存。');
+      }, function(err){
+        btn.disabled = false;
+        btn.textContent = '📍 获取一次位置';
+        if(err.code === 1)
+          setStatus('你拒绝了定位授权，所以什么都没拿到。想再试就再点一次，或按下方说明重置权限。');
+        else if(err.code === 2)
+          setStatus('暂时拿不到位置（信号或系统定位不可用），稍后再试。');
+        else if(err.code === 3)
+          setStatus('定位超时了，换个开阔点的地方再试。');
+        else
+          setStatus('定位失败，稍后再试。');
+      }, {enableHighAccuracy:true, timeout:10000, maximumAge:0});
+    });
+
+    clearBtn.addEventListener('click', function(){
+      result.hidden = true;
+      links.hidden = true;
+      clearBtn.disabled = true;
+      lastText = '';
+      latEl.textContent = lngEl.textContent = accEl.textContent = timeEl.textContent = '—';
+      mapEl.removeAttribute('href');
+      setStatus('已清除页面上的定位结果。浏览器授权还在的话，按下方说明撤销。');
+    });
+
+    copyBtn.addEventListener('click', function(){
+      if(!lastText) return;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(lastText).then(function(){
+          setStatus('经纬度已复制：' + lastText);
+        }).catch(function(){
+          setStatus('复制失败，经纬度是：' + lastText);
+        });
+      } else {
+        setStatus('经纬度是：' + lastText);
+      }
+    });
   })();
 </script>
 </body>
