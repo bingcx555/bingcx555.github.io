@@ -97,6 +97,22 @@
   .mem button.done{opacity:.45;cursor:default}
   #brick{display:block;width:100%;max-width:460px;aspect-ratio:460/340;margin:0 auto;
     border-radius:10px;background:#0f172a;touch-action:none}
+  .game{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+  .tabs button{padding:10px 18px;font-size:16px;transition:transform .1s}
+  .tabs button:active,.gbtn:active,#snakeBtn:active{transform:scale(.94)}
+  .pad{grid-template-columns:repeat(3,72px);gap:8px}
+  .pad button{height:60px;font-size:24px;border-radius:14px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .pad button:active{background:var(--accent);color:#fff}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px;font-size:15px;color:var(--muted)}
+  .ctl select{font-size:15px;padding:7px 10px;border-radius:10px;border:1px solid var(--border);
+    background:var(--card);color:var(--text)}
+  .ctl label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .ctl input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+  #snake,#brick{border:2px solid var(--border);box-shadow:inset 0 0 40px rgba(59,130,246,.15)}
+  .cell2048{transition:background .15s}
+  .mine button{font-size:16px;user-select:none;-webkit-user-select:none}
+  .mem button{transition:transform .18s,opacity .3s;user-select:none;-webkit-user-select:none}
+  .mem button:active{transform:scale(.93)}
   @media(max-width:560px){.hero h1{font-size:32px}}
 </style>
 </head>
@@ -146,6 +162,14 @@
         <div class="score">得分 <b id="score">0</b>　最高 <b id="best">0</b></div>
         <button id="snakeBtn" type="button">开始游戏</button>
       </div>
+      <div class="ctl">
+        <label>速度 <select id="snakeSpeed">
+          <option value="200">慢</option>
+          <option value="150" selected>中</option>
+          <option value="105">快</option>
+        </select></label>
+        <label><input type="checkbox" id="snakeWrap"> 穿墙模式</label>
+      </div>
       <canvas id="snake" width="420" height="420"></canvas>
       <div class="pad">
         <span class="blank"></span><button type="button" data-dir="up">↑</button><span class="blank"></span>
@@ -156,7 +180,8 @@
     <div class="panel" id="panel-g2048"><div class="game">
       <div class="game-head">
         <div class="score">得分 <b id="s2048">0</b>　最高 <b id="b2048">0</b></div>
-        <button class="gbtn" id="btn2048" type="button">新游戏</button>
+        <span><button class="gbtn" id="undo2048" type="button">↩ 撤销</button>
+        <button class="gbtn" id="btn2048" type="button">新游戏</button></span>
       </div>
       <div class="board2048" id="board2048"></div>
       <div class="pad">
@@ -173,6 +198,11 @@
       </div>
       <div class="mine" id="mineBoard"></div>
       <div class="game-head" style="margin-top:12px">
+        <span class="ctl" style="margin:0"><label>难度 <select id="mineDiff">
+          <option value="9,10" selected>简单 9×9</option>
+          <option value="12,24">中等 12×12</option>
+          <option value="14,40">困难 14×14</option>
+        </select></label></span>
         <button class="gbtn" id="flagMode" type="button">🚩 插旗模式：关</button>
       </div>
       <p class="game-tip" id="tipMine">9×9 共 10 颗雷。点开格子，数字是周围雷数；右键或开插旗模式标记雷。</p>
@@ -184,14 +214,18 @@
         <button class="gbtn" id="btnBrick" type="button">开始游戏</button>
       </div>
       <canvas id="brick" width="460" height="340"></canvas>
-      <p class="game-tip">鼠标移动或手指滑动控制挡板，把砖块全打掉过关，球别掉下去。</p>
+      <p class="game-tip">鼠标移动、手指滑动或 ←→ 方向键控制挡板，空格暂停；打掉砖块可能掉道具，接住挡板变宽！</p>
     </div></div>
 
     <div class="panel" id="panel-mem"><div class="game">
       <div class="game-head">
-        <div class="score">步数 <b id="memMoves">0</b>　配对 <b id="memPairs">0</b>/8</div>
+        <div class="score">步数 <b id="memMoves">0</b>　配对 <b id="memPairs">0</b>/<span id="memTotal">8</span>　⏱ <b id="memTime">0</b>s</div>
         <button class="gbtn" id="btnMem" type="button">洗牌重开</button>
       </div>
+      <div class="ctl"><label>难度 <select id="memDiff">
+          <option value="8" selected>简单 8 对</option>
+          <option value="12">困难 12 对</option>
+        </select></label></div>
       <div class="mem" id="memBoard"></div>
       <p class="game-tip" id="tipMem">翻开两张牌，图案相同就配对成功，步数越少越厉害。</p>
     </div></div>
@@ -257,6 +291,11 @@
     var cvs = document.getElementById('snake'), ctx = cvs.getContext('2d');
     var N = 21, cell = cvs.width / N;
     var snake, dir, nextDir, food, timer = null, score = 0;
+    var bonus = null, bonusUntil = 0, foodsEaten = 0;
+    var speedEl = document.getElementById('snakeSpeed');
+    var wrapEl = document.getElementById('snakeWrap');
+    function baseSpeed(){ return parseInt(speedEl.value, 10) || 150; }
+    function curSpeed(){ return Math.max(60, baseSpeed() - Math.floor(score/50)*10); }
     var best = 0;
     try{ best = parseInt(localStorage.getItem('snakeBest') || '0', 10) || 0; }catch(e){}
     var scoreEl = document.getElementById('score'), bestEl = document.getElementById('best');
@@ -275,6 +314,15 @@
       ctx.beginPath();
       ctx.arc(food.x*cell+cell/2, food.y*cell+cell/2, cell*0.38, 0, Math.PI*2);
       ctx.fill();
+      if(bonus && Date.now() < bonusUntil){
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(bonus.x*cell+cell/2, bonus.y*cell+cell/2, cell*0.46, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#713f12'; ctx.font = 'bold ' + Math.floor(cell*0.7) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('★', bonus.x*cell+cell/2, bonus.y*cell+cell/2 + 1);
+      }
       snake.forEach(function(s,i){
         ctx.fillStyle = i===0 ? '#4ade80' : '#22c55e';
         var pad = i===0 ? 1 : 2;
@@ -283,7 +331,7 @@
     }
     function reset(){
       snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-      dir = {x:1,y:0}; nextDir = dir; score = 0;
+      dir = {x:1,y:0}; nextDir = dir; score = 0; bonus = null; foodsEaten = 0;
       scoreEl.textContent = 0; placeFood(); draw();
     }
     function gameOver(){
@@ -303,20 +351,30 @@
     function step(){
       dir = nextDir;
       var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+      if(wrapEl.checked){
+        head.x = (head.x + N) % N; head.y = (head.y + N) % N;
+      }
       if(head.x<0 || head.y<0 || head.x>=N || head.y>=N ||
          snake.some(function(s){ return s.x===head.x && s.y===head.y; })){
         gameOver(); return;
       }
+      if(bonus && Date.now() >= bonusUntil) bonus = null;
       snake.unshift(head);
+      var ate = false;
       if(head.x===food.x && head.y===food.y){
+        ate = true; foodsEaten++;
         score += 10; scoreEl.textContent = score; placeFood();
-        if(score % 50 === 0 && timer){
-          clearInterval(timer);
-          timer = setInterval(step, Math.max(70, 150 - score/50*12));
+        if(foodsEaten % 5 === 0){
+          bonus = {x: Math.floor(Math.random()*N), y: Math.floor(Math.random()*N)};
+          bonusUntil = Date.now() + 6000;
         }
-      } else {
-        snake.pop();
+        if(timer){ clearInterval(timer); timer = setInterval(step, curSpeed()); }
       }
+      if(bonus && head.x===bonus.x && head.y===bonus.y){
+        ate = true; bonus = null;
+        score += 50; scoreEl.textContent = score;
+      }
+      if(!ate) snake.pop();
       draw();
     }
     function setDir(x,y){
@@ -327,13 +385,16 @@
       if(timer){ clearInterval(timer); timer = null; btn.textContent = '继续游戏'; return; }
       if(btn.textContent !== '继续游戏') reset();
       btn.textContent = '暂停';
-      timer = setInterval(step, 150);
+      timer = setInterval(step, curSpeed());
     });
     var keys = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
                 w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
     document.addEventListener('keydown', function(e){
       var k = keys[e.key];
       if(k && timer && document.getElementById('panel-snake').classList.contains('on')){ e.preventDefault(); setDir(k[0], k[1]); }
+    });
+    speedEl.addEventListener('change', function(){
+      if(timer){ clearInterval(timer); timer = setInterval(step, curSpeed()); }
     });
     var dirs = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
     document.querySelectorAll('.pad button').forEach(function(b){
@@ -373,7 +434,7 @@
 
   // 2048
   (function(){
-    var board, score = 0, over = false;
+    var board, score = 0, over = false, history = [];
     var el = document.getElementById('board2048');
     var sEl = document.getElementById('s2048'), bEl = document.getElementById('b2048');
     var tip = document.getElementById('tip2048');
@@ -403,7 +464,7 @@
       sEl.textContent = score;
     }
     function reset(){
-      board = new Array(16).fill(0); score = 0; over = false;
+      board = new Array(16).fill(0); score = 0; over = false; history = [];
       tip.textContent = '方向键 / WASD / 滑动 / 点按钮，相同数字合并，凑出 2048！';
       spawn(); spawn(); render();
     }
@@ -418,7 +479,7 @@
     }
     function move(dir){
       if(over) return;
-      var old = board.slice();
+      var old = board.slice(), scoreBefore = score;
       for(var i = 0; i < 4; i++){
         var idx, row;
         if(dir === 'left')  idx = [i*4, i*4+1, i*4+2, i*4+3];
@@ -428,7 +489,9 @@
         row = slide(idx.map(function(j){ return board[j]; }));
         idx.forEach(function(j,k){ board[j] = row[k]; });
       }
-      if(board.join() === old.join()) return;
+      if(board.join() === old.join()){ score = scoreBefore; return; }
+      history.push({board: old, score: scoreBefore});
+      if(history.length > 30) history.shift();
       spawn(); render();
       if(board.indexOf(2048) >= 0) tip.textContent = '🎉 凑出 2048 了！可以继续挑战更高分。';
       if(!emptyCells().length){
@@ -449,6 +512,13 @@
       }
     }
     document.getElementById('btn2048').addEventListener('click', reset);
+    document.getElementById('undo2048').addEventListener('click', function(){
+      var prev = history.pop();
+      if(!prev) return;
+      board = prev.board; score = prev.score; over = false;
+      tip.textContent = '已撤销一步。';
+      render();
+    });
     document.querySelectorAll('[data-m2048]').forEach(function(b){
       b.addEventListener('click', function(){ move(b.getAttribute('data-m2048')); });
     });
@@ -493,7 +563,7 @@
       started = false; over = false; flags = 0; opened = 0; secs = 0;
       clearInterval(timer); timer = null;
       leftEl.textContent = MINES; timeEl.textContent = 0;
-      tip.textContent = '9×9 共 10 颗雷。点开格子，数字是周围雷数；右键或开插旗模式标记雷。';
+      tip.textContent = N + '×' + N + ' 共 ' + MINES + ' 颗雷。点开格子，数字是周围雷数；右键或开插旗模式标记雷。';
       render();
     }
     function plant(safe){
@@ -509,6 +579,7 @@
     }
     var numColors = ['','#60a5fa','#4ade80','#f87171','#a78bfa','#fbbf24','#2dd4bf','#f472b6','#94a3b8'];
     function render(){
+      el.style.gridTemplateColumns = 'repeat(' + N + ',1fr)';
       el.innerHTML = '';
       cells.forEach(function(c,i){
         var b = document.createElement('button');
@@ -568,6 +639,11 @@
       flagBtn.textContent = '🚩 插旗模式：' + (flagMode ? '开' : '关');
     });
     document.getElementById('btnMine').addEventListener('click', reset);
+    document.getElementById('mineDiff').addEventListener('change', function(){
+      var parts = this.value.split(',');
+      N = parseInt(parts[0], 10); MINES = parseInt(parts[1], 10);
+      reset();
+    });
     reset();
   })();
 
@@ -576,6 +652,7 @@
     var cvs = document.getElementById('brick'), ctx = cvs.getContext('2d');
     var W = cvs.width, H = cvs.height;
     var paddle, ball, bricks, score, lives, raf = null, level;
+    var keysDown = {}, power = null, wideUntil = 0, particles = [];
     var sEl = document.getElementById('brickScore'), lEl = document.getElementById('brickLives');
     var btn = document.getElementById('btnBrick');
     var ROWS = 5, COLS = 8, BW = 52, BH = 18, GAP = 4, TOP = 44;
@@ -591,7 +668,7 @@
       paddle = {x: W/2 - 45, w: 90, h: 12, y: H - 28};
     }
     function reset(){
-      score = 0; lives = 3; level = 1;
+      score = 0; lives = 3; level = 1; power = null; particles = []; wideUntil = 0;
       sEl.textContent = 0; lEl.textContent = 3;
       makeBricks(); resetBall(); draw();
     }
@@ -602,14 +679,39 @@
         ctx.fillStyle = b.color;
         ctx.fillRect(b.x, b.y, BW, BH);
       });
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = Date.now() < wideUntil ? '#4ade80' : '#e2e8f0';
       ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+      if(power){
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(power.x, power.y, 9, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#713f12'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('W', power.x, power.y + 4);
+      }
+      particles.forEach(function(pt){
+        ctx.globalAlpha = Math.max(0, pt.life / 24);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+      });
+      ctx.globalAlpha = 1;
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
       ctx.fillStyle = '#f8fafc'; ctx.fill();
       ctx.fillStyle = '#94a3b8'; ctx.font = '14px sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('第 ' + level + ' 关', 12, 24);
     }
     function step(){
+      if(keysDown.left) paddle.x = Math.max(0, paddle.x - 7);
+      if(keysDown.right) paddle.x = Math.min(W - paddle.w, paddle.x + 7);
+      paddle.w = Date.now() < wideUntil ? 140 : 90;
+      paddle.x = Math.max(0, Math.min(W - paddle.w, paddle.x));
+      if(power){
+        power.y += 3;
+        if(power.y > paddle.y && power.y < paddle.y + 24 &&
+           power.x >= paddle.x && power.x <= paddle.x + paddle.w){
+          wideUntil = Date.now() + 10000; power = null; score += 20; sEl.textContent = score;
+        } else if(power.y > H) power = null;
+      }
+      particles = particles.filter(function(pt){ return --pt.life > 0; });
+      particles.forEach(function(pt){ pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.15; });
       ball.x += ball.vx; ball.y += ball.vy;
       if(ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
       if(ball.y < ball.r) ball.vy *= -1;
@@ -623,6 +725,12 @@
         var b = bricks[i];
         if(b.alive && ball.x > b.x && ball.x < b.x + BW && ball.y > b.y && ball.y < b.y + BH){
           b.alive = false; ball.vy *= -1; score += 10; sEl.textContent = score;
+          for(var pi = 0; pi < 10; pi++)
+            particles.push({x: b.x + BW/2, y: b.y + BH/2,
+              vx: (Math.random()-0.5)*5, vy: (Math.random()-0.5)*5,
+              life: 24, color: b.color});
+          if(!power && Math.random() < 0.18)
+            power = {x: b.x + BW/2, y: b.y + BH};
           break;
         }
       }
@@ -665,23 +773,39 @@
     cvs.addEventListener('touchmove', function(e){
       e.preventDefault(); movePaddle(e.touches[0].clientX);
     }, {passive:false});
+    document.addEventListener('keydown', function(e){
+      if(!panelOn('panel-brick')) return;
+      if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A'){ keysDown.left = true; e.preventDefault(); }
+      if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D'){ keysDown.right = true; e.preventDefault(); }
+      if(e.key === ' '){ e.preventDefault(); btn.click(); }
+    });
+    document.addEventListener('keyup', function(e){
+      if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysDown.left = false;
+      if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysDown.right = false;
+    });
     reset();
   })();
 
   // 翻牌记忆
   (function(){
-    var icons = ['🍎','🍌','🍇','🍓','🍑','🍍','🥝','🍒'];
+    var icons = ['🍎','🍌','🍇','🍓','🍑','🍍','🥝','🍒','🍋','🍉','🥭','🫐'];
+    var totalPairs = 8, memTimer = null, memSecs = 0, memStarted = false;
     var cards, first, lock, moves, pairs;
+    var timeEl = document.getElementById('memTime');
     var el = document.getElementById('memBoard');
     var mEl = document.getElementById('memMoves'), pEl = document.getElementById('memPairs');
     var tip = document.getElementById('tipMem');
     function reset(){
-      cards = icons.concat(icons).map(function(v){ return {v:v, open:false, done:false}; });
+      var use = icons.slice(0, totalPairs);
+      cards = use.concat(use).map(function(v){ return {v:v, open:false, done:false}; });
       for(var i = cards.length - 1; i > 0; i--){
         var j = Math.floor(Math.random() * (i + 1));
         var t = cards[i]; cards[i] = cards[j]; cards[j] = t;
       }
       first = null; lock = false; moves = 0; pairs = 0;
+      memSecs = 0; memStarted = false; clearInterval(memTimer); memTimer = null;
+      timeEl.textContent = 0;
+      document.getElementById('memTotal').textContent = totalPairs;
       mEl.textContent = 0; pEl.textContent = 0;
       tip.textContent = '翻开两张牌，图案相同就配对成功，步数越少越厉害。';
       render();
@@ -700,6 +824,10 @@
     function flip(i){
       var c = cards[i];
       if(lock || c.open || c.done) return;
+      if(!memStarted){
+        memStarted = true;
+        memTimer = setInterval(function(){ memSecs++; timeEl.textContent = memSecs; }, 1000);
+      }
       c.open = true; render();
       if(first === null){ first = i; return; }
       moves++; mEl.textContent = moves;
@@ -707,8 +835,9 @@
         cards[first].done = true; c.done = true;
         first = null; pairs++; pEl.textContent = pairs;
         render();
-        if(pairs === icons.length)
-          tip.textContent = '🎉 全部配对成功！一共用了 ' + moves + ' 步。';
+        if(pairs === totalPairs)
+          clearInterval(memTimer);
+          tip.textContent = '🎉 全部配对成功！用了 ' + moves + ' 步、' + memSecs + ' 秒。';
       } else {
         lock = true;
         var a = first; first = null;
@@ -719,6 +848,10 @@
       }
     }
     document.getElementById('btnMem').addEventListener('click', reset);
+    document.getElementById('memDiff').addEventListener('change', function(){
+      totalPairs = parseInt(this.value, 10) || 8;
+      reset();
+    });
     reset();
   })();
 </script>
