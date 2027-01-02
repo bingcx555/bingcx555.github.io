@@ -1632,7 +1632,7 @@
         'uniform sampler2D uDay; uniform sampler2D uNightTex;',
         'void main(){',
         '  vec2 p = (gl_FragCoord.xy - uCenter) / uR;',
-        '  p.y = -p.y;',
+        '  // gl_FragCoord 的 y 本来就朝上，不用翻转',
         '  float r2 = dot(p,p);',
         '  float r = sqrt(r2);',
         '  if(r > 1.18) discard;',
