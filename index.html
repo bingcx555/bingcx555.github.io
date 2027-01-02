@@ -156,9 +156,10 @@
     font-size:44px;transition:transform .12s linear}
   .compass-n{position:absolute;top:6px;left:50%;transform:translateX(-50%);
     font-size:13px;color:var(--accent);font-weight:700}
-  /* 开场页 v4：真实大陆地球，双配色（深色黑蓝 / 浅色蓝白） */
+  /* 开场页 v5：真实大陆地球，双配色（深色黑蓝 / 浅色蓝白） */
   body.splash-lock{overflow:hidden}
-  #splash{position:fixed;inset:0;z-index:999;overflow:hidden;
+  #splash{position:fixed;inset:0;z-index:999;overflow:hidden;cursor:grab;touch-action:none;
+    transition:background 1s ease,color 1s ease;
     display:flex;align-items:center;justify-content:center;
     --sp-text:#f0f6fc;--sp-sub:#8ea6c4;--sp-hud:rgba(126,158,199,.85);
     --sp-accent:#4da3ff;--sp-corner:rgba(77,163,255,.7);
@@ -205,6 +206,7 @@
   #splashTitle .thin{font-weight:300;opacity:.82}
   .splash-sub{margin:24px 0 40px;color:var(--sp-sub);
     font-size:clamp(14px,2.4vw,17px);max-width:520px;line-height:1.8;font-weight:300}
+  #splash:active{cursor:grabbing}
   #splashBtn{position:relative;cursor:pointer;font-family:inherit;
     display:inline-flex;align-items:center;gap:14px;
     padding:15px 34px 15px 40px;border-radius:999px;
@@ -271,7 +273,7 @@
   <div class="splash-scan"></div>
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
-  <div class="hud hud-tl">BINGCX555.GITHUB.IO<br><b>● SYSTEM ONLINE</b></div>
+  <div class="hud hud-tl">BINGCX555.GITHUB.IO<br><b id="hudMode">● DAY SIDE</b></div>
   <div class="hud hud-tr" id="hudClock">--:--:--</div>
   <div class="hud hud-bl" id="hudCoord">X 0000 · Y 0000</div>
   <div class="hud hud-br">PROJECTS / GAMES / LAB<br>EST. 2027</div>
@@ -280,7 +282,7 @@
     <div id="splashTitle">构建 · 折腾 · <span class="thin">玩耍</span></div>
     <p class="splash-sub">bing 的个人站 — 项目展示、小游戏中心、定位测试与新奇实验室。</p>
     <button id="splashBtn" type="button">继续<span class="arr">→</span></button>
-    <div class="splash-hint">Press Enter</div>
+    <div class="splash-hint">← 拖动地球 · 白天 ⇄ 黑夜 →</div>
   </div>
 </div>
 <div id="splashRing"></div>
@@ -1477,11 +1479,12 @@
 
 
 
-  // 开场页 v4：真实大陆地球，双配色（深色黑蓝 / 浅色蓝白）
+  // 开场页 v5：真实大陆地球，双配色（深色黑蓝 / 浅色蓝白）
   (function(){
     var splash = document.getElementById('splash');
     if(!splash) return;
     document.body.classList.add('splash-lock');
+    if(document.documentElement.getAttribute('data-theme') === 'dark') dragRot = Math.PI;
     var canvas = document.getElementById('splashCanvas');
     var ctx = canvas.getContext('2d');
     var title = document.getElementById('splashTitle');
@@ -1491,7 +1494,7 @@
     var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var mouse = {x:.5, y:.5, tx:.5, ty:.5};
     var stars = [], globe = [], arcs = [];
-    var rot = -1.92, burst = 0, raf = null, gone = false, t0 = performance.now();
+    var ROT0 = -1.92, rot = ROT0, dragRot = 0, tiltOff = 0, burst = 0, raf = null, gone = false, t0 = performance.now();
 
     // 大陆掩码：360x150（经度 -180..179，纬度 85..-64），1 度一格
     var LAND_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/v8/AOD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+///D/////5//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH/j/+//////8PAAAAgB0AAHgAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAOD//wP8//////8BAACAfx4AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAA4+I73//n///////8AAAAAfwAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAOAQACDwP4D///////8BAAAAPAQAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADzAgPP5H8D//////38AAAAAAAAAAAAA4AEAAAD+DwAAAAAAAAAAAAAAAAAAAIC/g7PfBwAA/v////8AAAAAAAAAAADgBwAAwP//PwAA4B8AAAAAAAAAAAAAAAAMAAD8AgAA+P////8AAAAAAAAAAABwAAAA/P//AwAAAAAAAAAAAAAAAAAAAP8Ahvc5OwAA8P///38AAAAAAAAAAAAcAADg////34cHAAcAAAAAAAAAAAAAgN9/xzf8RwAA4P///z8AAAAAAAAAAAAPAB7g//////8fgB8AAAAAAQAAAAAAAO//B3f8/wsA4P///z8AAAAAAAAAAAAPAG////////8f2f8HAAAAAAD4HwAAAAD8H/D4/38A4P///xMAAAAAAPAHAAAAgN//////////////DwAAAAD+///h/4//H+/Bg/8BwP7//w8AAAAAwP8fAAAAj9///////////////88/AeD///////8DB8TPB/4AAP///wAAAAAA8P//AwDjf77/////////////////DwD////////////vh/kPwP//BwAAAAAA/P//H/P//5//////////////////34H8////////////Afw/gP//AQAAAAAA/v+fH////+///////////////////vD///////////9fAPwYgP8PAOA/AAAA/+N/8P//////////////////////QID4///////////Pw/0DAP8HAMAfAACA//F//v////////////////////8/AAP4///////////BBPAHAP4HAAAAAADg//z///////////////////////9/AID///////////8AQ8ABAPwBAAAAAAD8P/7///////////////////////9fAMD//////////z8AwA8AAPgBAAAAAAD+H/7/////////////////////Of8BAID///z//////z8AwD8AAMABAAAAAAD+P/z///////////////////9/wH8AAAD8MwD//////x8AwH8MAAAAAAAAAAD+P2D///////////////////95cAAAAACAAwD8/////38AwP8eAAAAAAAAgAGcH/D//////////////////wEAOAAAAADADgDA/////38AgP8/AAAAAAAAwANAX/T//////////////////wAAfgAAAAAwAAAA//////8PgP8/AAAAAAAAwAFwH/7/////////////////PwAAfwAAAAAGAAAA//////8/wP//AAAAAAAAwAOwA/7/////////////////DwCAPwAAAIAAAAAA/v//////8///BwAAAAAAOAcgcP//////////////////HwAAHwAAAAAAAACA+P//////4///DwAAAAAAOA74/////////////////////wUADwAAAAAAAAAA8P//////4///DwAAAAAAGD///////////////////////wUAAwAAAAAAAAAA8P//////7///FwAAAAAAAB///////////////////////wUAAgAAAAAAAAAA0P//////////DAAAAAAAgOH//////////////////////w0AAAAAAAAAAAAAYP////////8xLAAAAAAAAPz//////////////////////wwAAAAAAAAAAAAAAP7//////38HfgAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAP7/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz///93/D/+////////////PwwAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/g/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH8/8A8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+Aw/8AwA/+//////////9/AA8AAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Aj//w4R/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuE/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+A8wEMf//x/+/////////0cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAAAAA+A8AAI7//x/8/////////wMOAAEAAAAAAAAAAAAAAP7//////wAAAAAAAAAA+AcABob//z/8/////////zccwAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAQ2/////////////x8c8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPx/AAAA/////////////w8Y/gEAAAAAAAAAAAAAAPD/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/AAwAAAAAAAAAAAAAAAID/////DwAAAAAAAAAA+P//BwaA/////////////x/AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3+E/////////////z9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAADy/x8GBgAAAAAAAAAA/P/////v/8///////////z8AAAAAAAAAAAAAAAAAAAD0/w8ABgAAAAAAAAAA/v////+//4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8f/x/+/////////x8AAAAAAAAAAAAAAAAAAACI/wcALAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//r+A/////////wcAAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8cgP///////ycAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAHQAAAAAAAADw////////+P//APz/f///fxAAAAAAAAAAAAAAAAAAAAAA+AcAYAAAAAAAAAD4////////+f9/APz/B///BgAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/AAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8PAPwCAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APx/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAD4////////h/8BAOA/APz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAD4////////vwcAAIAPAMD/AcAAAAAAAAAAAAAAAAAAAAAAAADgAQAAAAAAAAD4////////fwAAAIAPAMD8AQABAAAAAAAAAAAAAAAAAAAAAADAAAgAAAAAAADw////////f2AAAAAPAID4AUACAAAAAAAAAAAAAAAAAAAAAADAAe9TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIACAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAACA/////////z8AAAAwAIAAAEAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/v///////x8AAAAwAAADAAMBAAAAAAAAAAAAAAAAAAAAAAAAwP//fwAAAAAA/A/+/////x8AAAAAAAAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEAD8/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAA4P///wEAAAAAAADA/////wMAAAAAAMAM+AMAAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADg/////wEAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wMAAAAAAADg////fwAAAAAAAIAH/vMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wcAAAAAAADg////PwAAAAAAAAAP/gMAAQAAAAAAAAAAAAAAAAAAAAAA+P///38AAAAAAADg////PwAAAAAAAAAO/DmAAwAAAAAAAAAAAAAAAAAAAAAA+P///38BAAAAAADA////HwAAAAAAAAA+/DkA8gAAAAAAAAAAAAAAAAAAAAAA8P////8fAAAAAACA////DwAAAAAAAAA8wChE/gcAAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAACA////BwAAAAAAAAA4AEAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAEAAxD8NAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAADAAQAAxP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwAAwH8ABAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAQFYEAMcAAAAAAAAAAAAAAAAAAAAA4P//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIABMAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAAAAAQQAAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HyAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADsDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////DzgAAAAAAAAAAAD/DxwAAAAAAAAAAAAAAAAAAAAAAPj///8fAAAAAAAA////Dz8AAAAAAAAAAAD/Pz4AAAiAAAAAAAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAABAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AB8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD//38AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fwAAAAAAAAAAwH8AAAAAAAAAAAAAgP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAEAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAP4DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH6AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
@@ -1519,9 +1522,39 @@
         if(!land) continue;
         var th = lon * Math.PI / 180;
         globe.push({x: Math.cos(phi)*Math.sin(th), y: Math.sin(phi),
-                    z: Math.cos(phi)*Math.cos(th), land: land});
+                    z: Math.cos(phi)*Math.cos(th), land: land,
+                    lat: lat, lon: lon, rnd: Math.random()});
       }
     }
+
+    // 城市灯光：人口密集区簇（参考 NASA Black Marble 夜景）
+    var lights = [];
+    var clusters = [
+      [31,121,3.2,90],[39,116,2.6,70],[23,113,2.2,60],[30,114,2.4,50],
+      [26,80,3.4,80],[13,80,2.6,45],[19,73,2.2,45],[36,138,2.4,70],
+      [37,127,1.6,45],[14,101,2.2,35],[-6,107,2.4,45],[50,8,3.2,80],
+      [43,5,2.6,45],[53,-1,2.0,50],[40,-74,2.8,80],[42,-87,2.6,55],
+      [37,-122,2.2,50],[30,-97,2.4,45],[34,-118,2.0,55],[-22,-46,2.6,50],
+      [30,31,1.8,40],[7,4,2.2,35],[-26,28,2.0,30],[25,55,1.8,30],
+      [-34,151,2.0,35],[56,37,2.4,40],[20,-99,2.2,45],[41,29,1.8,35],
+      [35,51,1.8,30],[24,67,1.8,30]
+    ];
+    clusters.forEach(function(c){
+      for(var i = 0; i < c[3]; i++){
+        var la = c[0] + (Math.random()+Math.random()-1) * c[2];
+        var lo = c[1] + (Math.random()+Math.random()-1) * c[2] * 1.4;
+        if(!isLand(la, lo) && Math.random() < .75) continue;
+        var ph = la*Math.PI/180, th2 = lo*Math.PI/180;
+        lights.push({x: Math.cos(ph)*Math.sin(th2)*1.004, y: Math.sin(ph)*1.004,
+                     z: Math.cos(ph)*Math.cos(th2)*1.004,
+                     r: .7 + Math.random()*1.5, tw: Math.random()*Math.PI*2});
+      }
+    });
+    function mix(a, b, t){
+      return [Math.round(a[0]+(b[0]-a[0])*t), Math.round(a[1]+(b[1]-a[1])*t),
+              Math.round(a[2]+(b[2]-a[2])*t)];
+    }
+    function rgba(c, a){ return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
     function randPoint(){
       var u = Math.random()*2-1, a = Math.random()*Math.PI*2, s = Math.sqrt(1-u*u);
       return {x:s*Math.sin(a), y:u, z:s*Math.cos(a)};
@@ -1550,6 +1583,23 @@
     addEventListener('touchmove', function(e){
       if(e.touches[0]) setMouse(e.touches[0].clientX, e.touches[0].clientY);
     }, {passive:true});
+
+    var dragging = false, lastX = 0, lastY = 0, vel = 0;
+    splash.addEventListener('pointerdown', function(e){
+      if(e.target.closest && e.target.closest('#splashBtn')) return;
+      dragging = true; lastX = e.clientX; lastY = e.clientY; vel = 0;
+      if(splash.setPointerCapture) splash.setPointerCapture(e.pointerId);
+    });
+    splash.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      dragRot += dx * .0052; vel = dx * .0052;
+      tiltOff = Math.max(-.55, Math.min(.55, tiltOff + dy * .003));
+    });
+    function endDrag(){ dragging = false; }
+    splash.addEventListener('pointerup', endDrag);
+    splash.addEventListener('pointercancel', endDrag);
     setInterval(function(){
       if(!hudClock || gone) return;
       hudClock.innerHTML = new Date().toTimeString().slice(0,8) + '<br>LOCAL TIME';
@@ -1567,10 +1617,20 @@
     function frame(now){
       if(gone) return;
       var t = (now - t0)/1000;
-      var light = document.documentElement.getAttribute('data-theme') === 'light';
+      if(!dragging && Math.abs(vel) > .0004){ dragRot += vel; vel *= .94; }
+      var night = (1 - Math.cos(dragRot)) / 2;
+      night = night * night * (3 - 2 * night);
+      var wantTheme = night > .5 ? 'dark' : 'light';
+      if(document.documentElement.getAttribute('data-theme') !== wantTheme){
+        document.documentElement.setAttribute('data-theme', wantTheme);
+        try{ localStorage.setItem('theme', wantTheme); }catch(e){}
+        var hm = document.getElementById('hudMode');
+        if(hm) hm.textContent = wantTheme === 'dark' ? '● NIGHT SIDE' : '● DAY SIDE';
+      }
+      var light = night < .5;
       mouse.x += (mouse.tx-mouse.x)*.045;
       mouse.y += (mouse.ty-mouse.y)*.045;
-      rot += burst ? .011 : .0015;
+      rot += burst ? .011 : .00035;
       if(burst) burst = Math.min(1, burst + .02);
       title.style.transform = 'translate(' + ((mouse.x-.5)*-10) + 'px,' +
         ((mouse.y-.5)*-7) + 'px)';
@@ -1580,8 +1640,7 @@
         var st = stars[i];
         var a = .22 + .42*Math.abs(Math.sin(t*.7 + st.tw));
         ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI*2);
-        ctx.fillStyle = light ? 'rgba(70,130,200,' + (a*.5) + ')'
-                              : 'rgba(190,215,255,' + a + ')';
+        ctx.fillStyle = 'rgba(190,215,255,' + (a * (.12 + night*.88)) + ')';
         ctx.fill();
       }
 
@@ -1589,8 +1648,8 @@
       var R = (wide ? Math.min(W*.34,H*.46) : Math.min(W,H)*.44)*(1+burst*.9);
       var cx = (wide ? W*.7 : W/2) + (mouse.x-.5)*30;
       var cy = (wide ? H*.52 : H*.66) + (mouse.y-.5)*20;
-      var tilt = .34 + (mouse.y-.5)*.48;
-      var ang = rot + (mouse.x-.5)*.85;
+      var tilt = .34 + (mouse.y-.5)*.3 + tiltOff;
+      var ang = rot + dragRot + (mouse.x-.5)*.35;
       var cosR = Math.cos(ang), sinR = Math.sin(ang);
       var cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
@@ -1610,17 +1669,11 @@
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(cx,cy,R*1.24,0,Math.PI*2); ctx.fill();
 
-      // 海洋球面（左上受光）
+      // 海洋球面（左上受光，白天深蓝 / 夜里近黑）
       var g2 = ctx.createRadialGradient(cx-R*.42,cy-R*.46,R*.08,cx,cy,R*1.02);
-      if(light){
-        g2.addColorStop(0,'#eaf5ff');
-        g2.addColorStop(.45,'#a9d2f7');
-        g2.addColorStop(1,'#5b97dd');
-      } else {
-        g2.addColorStop(0,'#0d3268');
-        g2.addColorStop(.45,'#061c40');
-        g2.addColorStop(1,'#01040d');
-      }
+      g2.addColorStop(0, rgba(mix([64,145,225],[13,50,104],night), 1));
+      g2.addColorStop(.45, rgba(mix([28,102,196],[6,28,64],night), 1));
+      g2.addColorStop(1, rgba(mix([10,58,140],[1,4,13],night), 1));
       ctx.fillStyle = g2;
       ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
@@ -1642,7 +1695,7 @@
 
       // 经纬网
       ctx.lineWidth = 1;
-      ctx.strokeStyle = light ? 'rgba(40,110,200,.13)' : 'rgba(90,165,255,.12)';
+      ctx.strokeStyle = 'rgba(120,180,255,' + (.14 - night*.07) + ')';
       for(var gl2 = -60; gl2 <= 60; gl2 += 20){
         ctx.beginPath(); var st2 = false;
         for(var ga = -180; ga <= 180; ga += 4){
@@ -1675,15 +1728,43 @@
         var depth = (q.z + 1)/2;
         var sun = Math.max(0, q.nx*lx + q.ny*ly + q.z*lz);
         var illum = .22 + .78*sun;
-        var alpha = Math.min(1, .62 + depth*.38) * (.42 + .58*sun) + .22;
+        var alpha = Math.min(1, .68 + depth*.32) * (.45 + .55*sun) + .2;
         if(alpha > 1) alpha = 1;
+        var alat = Math.abs(p.lat), dayCol;
+        var desert = (p.lat > 14 && p.lat < 36 && p.lon > -22 && p.lon < 62) ||
+          (p.lat > -32 && p.lat < -17 && p.lon > 112 && p.lon < 146) ||
+          (p.lat > 24 && p.lat < 41 && p.lon > -122 && p.lon < -104) ||
+          (p.lat > 35 && p.lat < 48 && p.lon > 48 && p.lon < 92 && p.rnd > .45);
+        if(alat > 72) dayCol = [240,246,252];
+        else if(desert && p.rnd > .18) dayCol = [205,175,115];
+        else if(alat < 24) dayCol = [34,150,78];
+        else dayCol = [52,140,74];
+        var col = mix(dayCol, [16,42,58], night*.92);
         ctx.beginPath();
         ctx.arc(q.sx, q.sy, (1.6 + depth*1.6) * (R/340), 0, Math.PI*2);
-        ctx.fillStyle = light
-          ? 'rgba(8,138,76,' + alpha + ')'
-          : 'rgba(' + Math.round(52+sun*90) + ',' + Math.round(205+sun*50) +
-            ',' + Math.round(110+sun*60) + ',' + alpha + ')';
+        ctx.fillStyle = rgba(col, alpha);
         ctx.fill();
+      }
+
+      // 城市灯光（只在夜面亮，晨昏线附近渐显）
+      if(night > .04){
+        for(i = 0; i < lights.length; i++){
+          var lp = lights[i];
+          var lq = project(lp, cx, cy, R, cosR, sinR, cosT, sinT);
+          if(lq.z < .02) continue;
+          var lsun = lq.nx*lx + lq.ny*ly + lq.z*lz;
+          var la2 = night * Math.max(.3, Math.min(1, (-lsun + .55) * 1.3));
+          if(la2 <= .02) continue;
+          var tw = .75 + .25*Math.sin(t*2.4 + lp.tw);
+          ctx.beginPath();
+          ctx.arc(lq.sx, lq.sy, lp.r * (R/340) * 2.6, 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(255,190,90,' + (la2*.16*tw) + ')';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(lq.sx, lq.sy, lp.r * (R/340), 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(255,214,140,' + (la2*.95*tw) + ')';
+          ctx.fill();
+        }
       }
 
       // 数据弧线
