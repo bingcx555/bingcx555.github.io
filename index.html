@@ -135,6 +135,26 @@
   .loc-revoke{margin-top:16px;border-top:1px solid var(--border);padding-top:12px;font-size:14px}
   .loc-revoke summary{cursor:pointer;color:var(--accent)}
   .loc-revoke p{color:var(--muted);margin-top:8px}
+  .lab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .lab-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+  .lab-card h3{font-size:17px;margin-bottom:8px}
+  .lab-card p{color:var(--muted);font-size:14px;margin-bottom:14px}
+  .lab-card textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;
+    background:var(--bg);color:var(--text);font-size:15px;font-family:inherit;resize:vertical}
+  .lab-card input[type=file]{font-size:14px;color:var(--muted);max-width:100%}
+  .lab-card input[type=color]{width:52px;height:38px;border:1px solid var(--border);
+    border-radius:10px;background:var(--card);cursor:pointer;padding:2px}
+  .lab-out{margin-top:12px;font-size:14px;color:var(--muted);white-space:pre-line;word-break:break-all}
+  .lab-out b{color:var(--text)}
+  .lab-big{font-size:56px;text-align:center;padding:14px 0 4px}
+  .lab-mono{margin-top:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;
+    background:var(--chip);border-radius:10px;padding:12px;word-break:break-all;min-height:44px}
+  .compass{position:relative;width:130px;height:130px;margin:16px auto 4px;border:2px solid var(--border);
+    border-radius:50%;background:var(--chip)}
+  .compass .needle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:44px;transition:transform .12s linear}
+  .compass-n{position:absolute;top:6px;left:50%;transform:translateX(-50%);
+    font-size:13px;color:var(--accent);font-weight:700}
   @media(max-width:560px){.hero h1{font-size:32px}}
 </style>
 </head>
@@ -276,6 +296,90 @@
         <summary>如何撤销授权？</summary>
         <p>网页本身没法替你撤销浏览器的定位授权，需要你在浏览器里操作：点地址栏左侧的图标 → 网站设置 / 权限 → 位置 → 选择「拒绝」或「重置」。撤销后，下次点按钮会重新询问。上面的「清除结果」只是清掉页面上显示的经纬度，不等于撤销授权。</p>
       </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>新奇实验室 🧪</h2>
+    <p style="color:var(--muted);margin-bottom:16px">一堆调用浏览器/手机硬件的小玩意，全部只在你自己的设备上运行，不保存、不上传。</p>
+    <div class="lab-grid">
+
+      <div class="lab-card">
+        <h3>🩺 设备体检</h3>
+        <p>看看你的设备在浏览器眼里长什么样：屏幕、CPU、内存、网络、显卡、电量。</p>
+        <button class="gbtn" id="btnDevice" type="button">开始体检</button>
+        <div class="lab-out" id="outDevice"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🧭 指南针</h3>
+        <p>调用手机方向传感器，转动手机看指针。电脑上没有传感器会没反应。</p>
+        <button class="gbtn" id="btnCompass" type="button">开启指南针</button>
+        <div class="compass"><div class="needle" id="needle">⬆️</div><span class="compass-n">北</span></div>
+        <div class="lab-out" id="outCompass"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🎲 摇一摇抽签</h3>
+        <p>手机上摇一摇，或者点按钮，抽一支今日签。</p>
+        <button class="gbtn" id="btnShake" type="button">抽一支签</button>
+        <div class="lab-big" id="outShake">❓</div>
+        <div class="lab-out" id="outShakeText"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🔊 语音朗读</h3>
+        <p>输入文字，让浏览器读给你听。</p>
+        <textarea id="ttsText" rows="3" placeholder="比如：你好，我是 bing 的小站">你好，欢迎来到 bing 的小站，今天也要开心哦。</textarea>
+        <div class="ctl" style="margin-top:10px">
+          <label>语速 <input type="range" id="ttsRate" min="0.5" max="2" step="0.1" value="1"></label>
+          <button class="gbtn" id="btnTts" type="button">朗读</button>
+          <button class="gbtn" id="btnTtsStop" type="button">停止</button>
+        </div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🔐 密码生成器</h3>
+        <p>用加密级随机数在本地生成强密码，不联网。</p>
+        <div class="ctl">
+          <label>长度 <input type="range" id="pwdLen" min="8" max="40" value="16"> <b id="pwdLenVal">16</b></label>
+          <label><input type="checkbox" id="pwdSym" checked> 含符号</label>
+        </div>
+        <div class="lab-mono" id="outPwd">点下面生成</div>
+        <div class="ctl" style="margin-top:10px">
+          <button class="gbtn" id="btnPwd" type="button">生成密码</button>
+          <button class="gbtn" id="btnPwdCopy" type="button">复制</button>
+        </div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🎨 屏幕取色器</h3>
+        <p>从屏幕任意位置吸一个颜色（桌面 Chrome/Edge 支持），或用调色盘选。</p>
+        <div class="ctl">
+          <input type="color" id="colorPick" value="#2563eb">
+          <button class="gbtn" id="btnEye" type="button">吸管取色</button>
+        </div>
+        <div class="lab-out" id="outColor"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>🧾 文件指纹 SHA-256</h3>
+        <p>选一个文件，在本地算它的哈希指纹，文件不会上传。</p>
+        <input type="file" id="hashFile">
+        <div class="lab-mono" id="outHash"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>📱 手机小开关</h3>
+        <p>震动、全屏、屏幕常亮，点点看。</p>
+        <div class="ctl">
+          <button class="gbtn" id="btnVibrate" type="button">震动一下</button>
+          <button class="gbtn" id="btnFull" type="button">全屏</button>
+          <button class="gbtn" id="btnWake" type="button">屏幕常亮：关</button>
+        </div>
+        <div class="lab-out" id="outSwitch"></div>
+      </div>
+
     </div>
   </section>
 
@@ -998,6 +1102,247 @@
       } else {
         setStatus('经纬度是：' + lastText);
       }
+    });
+  })();
+
+  // 新奇实验室：全部本地运行，不保存、不上传
+  function labEsc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  // 设备体检
+  document.getElementById('btnDevice').addEventListener('click', function(){
+    var out = document.getElementById('outDevice');
+    var rows = [];
+    function row(k, v){ rows.push('<b>' + k + '</b>：' + labEsc(v)); }
+    row('平台', navigator.platform || '未知');
+    row('屏幕', screen.width + '×' + screen.height + '（像素比 ' + (window.devicePixelRatio || 1) + '）');
+    row('窗口', window.innerWidth + '×' + window.innerHeight);
+    row('CPU 线程', navigator.hardwareConcurrency || '未知');
+    row('设备内存', navigator.deviceMemory ? '约 ' + navigator.deviceMemory + ' GB' : '浏览器不提供');
+    row('触控点', navigator.maxTouchPoints || 0);
+    row('语言', navigator.language || '未知');
+    row('时区', (Intl.DateTimeFormat().resolvedOptions().timeZone) || '未知');
+    row('联网状态', navigator.onLine ? '在线' : '离线');
+    var conn = navigator.connection;
+    if(conn) row('网络', (conn.effectiveType || '未知') +
+      (conn.downlink ? '，下行约 ' + conn.downlink + ' Mbps' : '') +
+      (conn.rtt ? '，延迟约 ' + conn.rtt + ' ms' : ''));
+    try{
+      var gl = document.createElement('canvas').getContext('webgl');
+      if(gl){
+        var ext = gl.getExtension('WEBGL_debug_renderer_info');
+        row('显卡', ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL 可用');
+      }
+    }catch(e){}
+    out.innerHTML = rows.join('\n');
+    if(navigator.getBattery){
+      navigator.getBattery().then(function(b){
+        out.innerHTML += '\n<b>电量</b>：' + Math.round(b.level * 100) + '%' +
+          (b.charging ? '（充电中）' : '');
+      }).catch(function(){});
+    }
+  });
+
+  // 指南针
+  (function(){
+    var needle = document.getElementById('needle');
+    var out = document.getElementById('outCompass');
+    var dirs = ['北','东北','东','东南','南','西南','西','西北'];
+    function onOrient(e){
+      var heading = null;
+      if(typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
+      else if(e.alpha != null) heading = (360 - e.alpha) % 360;
+      if(heading == null){ out.textContent = '没拿到方向数据，换手机试试。'; return; }
+      needle.style.transform = 'rotate(' + (-heading) + 'deg)';
+      out.innerHTML = '当前朝向 <b>' + dirs[Math.round(heading / 45) % 8] +
+        '</b>（' + Math.round(heading) + '°）';
+    }
+    document.getElementById('btnCompass').addEventListener('click', function(){
+      function start(){
+        window.addEventListener('deviceorientationabsolute', onOrient);
+        window.addEventListener('deviceorientation', onOrient);
+        out.textContent = '已开启，转动手机看看指针。';
+      }
+      if(typeof DeviceOrientationEvent !== 'undefined' &&
+         typeof DeviceOrientationEvent.requestPermission === 'function'){
+        DeviceOrientationEvent.requestPermission().then(function(r){
+          if(r === 'granted') start();
+          else out.textContent = '你拒绝了方向传感器授权。';
+        }).catch(function(){ out.textContent = '授权请求失败。'; });
+      } else if('DeviceOrientationEvent' in window){
+        start();
+      } else {
+        out.textContent = '这个浏览器不支持方向传感器。';
+      }
+    });
+  })();
+
+  // 摇一摇抽签
+  (function(){
+    var fortunes = [
+      ['🌟','上上签：今天适合干大事，冲就完了。'],
+      ['🍀','上签：好运在路上，记得抬头看。'],
+      ['☀️','中上签：顺顺当当，适合把拖着的事清掉。'],
+      ['🌈','中签：平平淡淡也是福，喝杯水休息一下。'],
+      ['🐢','中下签：慢一点没关系，稳住别浪。'],
+      ['🎲','随机签：命运交给骰子，今天听直觉的。'],
+      ['🚀','起飞签：想法很多，挑一个先落地。'],
+      ['🧘','静心签：少刷手机，多睡觉。']
+    ];
+    var big = document.getElementById('outShake');
+    var txt = document.getElementById('outShakeText');
+    var last = 0;
+    function draw(){
+      var now = Date.now();
+      if(now - last < 1200) return;
+      last = now;
+      big.textContent = '🎋';
+      txt.textContent = '摇签中…';
+      if(navigator.vibrate) navigator.vibrate(60);
+      setTimeout(function(){
+        var f = fortunes[Math.floor(Math.random() * fortunes.length)];
+        big.textContent = f[0];
+        txt.innerHTML = '<b>' + labEsc(f[1]) + '</b>';
+        if(navigator.vibrate) navigator.vibrate([40,40,80]);
+      }, 650);
+    }
+    document.getElementById('btnShake').addEventListener('click', function(){
+      function listen(){
+        var px = null, py = null, pz = null;
+        window.addEventListener('devicemotion', function(e){
+          var a = e.accelerationIncludingGravity;
+          if(!a) return;
+          if(px !== null){
+            var d = Math.abs(a.x-px) + Math.abs(a.y-py) + Math.abs(a.z-pz);
+            if(d > 28) draw();
+          }
+          px = a.x; py = a.y; pz = a.z;
+        });
+      }
+      if(typeof DeviceMotionEvent !== 'undefined' &&
+         typeof DeviceMotionEvent.requestPermission === 'function'){
+        DeviceMotionEvent.requestPermission().then(function(r){
+          if(r === 'granted') listen();
+        }).catch(function(){});
+      } else if('DeviceMotionEvent' in window){
+        listen();
+      }
+      draw();
+    });
+  })();
+
+  // 语音朗读
+  document.getElementById('btnTts').addEventListener('click', function(){
+    if(!('speechSynthesis' in window)){ alert('这个浏览器不支持语音朗读'); return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(document.getElementById('ttsText').value);
+    u.lang = 'zh-CN';
+    u.rate = parseFloat(document.getElementById('ttsRate').value) || 1;
+    speechSynthesis.speak(u);
+  });
+  document.getElementById('btnTtsStop').addEventListener('click', function(){
+    if('speechSynthesis' in window) speechSynthesis.cancel();
+  });
+
+  // 密码生成器
+  (function(){
+    var lenEl = document.getElementById('pwdLen');
+    var lenVal = document.getElementById('pwdLenVal');
+    var out = document.getElementById('outPwd');
+    lenEl.addEventListener('input', function(){ lenVal.textContent = lenEl.value; });
+    document.getElementById('btnPwd').addEventListener('click', function(){
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      if(document.getElementById('pwdSym').checked) chars += '!@#$%^&*()-_=+';
+      var n = parseInt(lenEl.value, 10) || 16;
+      var buf = new Uint32Array(n);
+      crypto.getRandomValues(buf);
+      var pwd = '';
+      for(var i = 0; i < n; i++) pwd += chars[buf[i] % chars.length];
+      out.textContent = pwd;
+    });
+    document.getElementById('btnPwdCopy').addEventListener('click', function(){
+      var t = out.textContent;
+      if(!t || t === '点下面生成') return;
+      if(navigator.clipboard) navigator.clipboard.writeText(t);
+      out.textContent = t + '  ✓已复制';
+      setTimeout(function(){ out.textContent = t; }, 1200);
+    });
+  })();
+
+  // 取色器
+  (function(){
+    var pick = document.getElementById('colorPick');
+    var out = document.getElementById('outColor');
+    function show(hex){
+      out.innerHTML = '颜色 <b>' + labEsc(hex.toUpperCase()) + '</b> ' +
+        '<span style="display:inline-block;width:18px;height:18px;border-radius:5px;' +
+        'vertical-align:-3px;border:1px solid var(--border);background:' + labEsc(hex) + '"></span>';
+    }
+    pick.addEventListener('input', function(){ show(pick.value); });
+    show(pick.value);
+    document.getElementById('btnEye').addEventListener('click', function(){
+      if(!('EyeDropper' in window)){
+        out.textContent = '这个浏览器不支持吸管取色，用左边的调色盘吧。';
+        return;
+      }
+      new EyeDropper().open().then(function(r){
+        pick.value = r.sRGBHex;
+        show(r.sRGBHex);
+      }).catch(function(){});
+    });
+  })();
+
+  // 文件 SHA-256
+  document.getElementById('hashFile').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    var out = document.getElementById('outHash');
+    if(!f) return;
+    out.textContent = '计算中…（' + f.name + '，' + (f.size/1024).toFixed(1) + ' KB）';
+    f.arrayBuffer().then(function(buf){
+      return crypto.subtle.digest('SHA-256', buf);
+    }).then(function(hash){
+      var hex = Array.from(new Uint8Array(hash)).map(function(b){
+        return b.toString(16).padStart(2, '0');
+      }).join('');
+      out.textContent = f.name + '\nSHA-256: ' + hex;
+    }).catch(function(){
+      out.textContent = '计算失败，换个文件试试。';
+    });
+  });
+
+  // 手机小开关
+  (function(){
+    var out = document.getElementById('outSwitch');
+    document.getElementById('btnVibrate').addEventListener('click', function(){
+      if(navigator.vibrate){ navigator.vibrate([120,60,120]); out.textContent = '震了没？电脑上没马达，不震是正常的。'; }
+      else out.textContent = '这个设备/浏览器不支持震动。';
+    });
+    document.getElementById('btnFull').addEventListener('click', function(){
+      if(document.fullscreenElement) document.exitFullscreen();
+      else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+      else out.textContent = '这个浏览器不支持全屏。';
+    });
+    var wakeBtn = document.getElementById('btnWake');
+    var wakeLock = null;
+    wakeBtn.addEventListener('click', function(){
+      if(wakeLock){
+        wakeLock.release(); wakeLock = null;
+        wakeBtn.textContent = '屏幕常亮：关';
+        out.textContent = '已关闭屏幕常亮。';
+        return;
+      }
+      if(!('wakeLock' in navigator)){ out.textContent = '这个浏览器不支持屏幕常亮。'; return; }
+      navigator.wakeLock.request('screen').then(function(lock){
+        wakeLock = lock;
+        wakeBtn.textContent = '屏幕常亮：开';
+        out.textContent = '屏幕将保持常亮，切到后台会自动释放。';
+        lock.addEventListener('release', function(){
+          wakeLock = null; wakeBtn.textContent = '屏幕常亮：关';
+        });
+      }).catch(function(){ out.textContent = '开启失败，可能需要先和页面交互一下。'; });
     });
   })();
 </script>
